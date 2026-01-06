@@ -6,6 +6,7 @@ type Todo = {
     id: number;
     text: string;
     priority: Priority;
+    completed: boolean;
 }
 
 type Priority = "Urgente" | "Moyenne" | "Basse"
@@ -15,7 +16,8 @@ function App(){
     const [priority, setPriority] = useState<Priority>("Moyenne");
 
     const savedTodos = localStorage.getItem("todos");
-    const initialTodos = savedTodos ? JSON.parse(savedTodos) : [];
+    const parsed = savedTodos ? JSON.parse(savedTodos) : [];
+    const initialTodos = parsed.map((t: any) => ({ ...t, completed: t.completed ?? false }));
     const [todos, setTodos] = useState<Todo[]>(initialTodos);
     const [filter, setFilter] = useState<Priority | "Tous">("Tous");
 
@@ -32,6 +34,7 @@ function App(){
             id: Date.now(),
             text: input.trim(),
             priority: priority
+            ,completed: false
         }
 
         const newTodos = [newTodo, ...todos];
@@ -60,6 +63,21 @@ function App(){
         setTodos(newTodos);
     }
 
+    const toggleCompleted = (id: number) => {
+        const newTodos = todos.map((todo) => todo.id === id ? {...todo, completed: !todo.completed} : todo);
+        setTodos(newTodos);
+    }
+
+    const completedCount = todos.filter((t) => t.completed).length;
+
+    const deleteCompleted = () => {
+        if(completedCount === 0) return;
+        const confirmMsg = `Supprimer ${completedCount} tâche(s) cochée(s) ?`;
+        if(!window.confirm(confirmMsg)) return;
+        const newTodos = todos.filter((todo) => !todo.completed);
+        setTodos(newTodos);
+    }
+
     return (
         <div className="flex justify-center">
             <div className="w-2/3 flex flex-col gap-4 my-15 bg-base-300 p-5 rounded-2xl">
@@ -83,26 +101,35 @@ function App(){
                     <button className="btn btn-primary" onClick={addTodo}>Ajouter</button>
                 </div>
                 <div className="space-y-2 flex-1 h-fit">
-                    <div className="flex flex-wrap gap-4">
+                    <div className="flex flex-wrap items-center gap-4">
+                        <div className="flex flex-wrap gap-4">
+                            <button
+                                className={`btn btn-soft ${filter === "Tous"? "btn-primary": ""}`}
+                                onClick={() => setFilter("Tous")}>
+                            Tous ({totalCount})
+                            </button>
+                            <button
+                                className={`btn btn-soft ${filter === "Urgente"? "btn-primary": ""}`}
+                                onClick={() => setFilter("Urgente")}>
+                            Urgente ({urgenteCount})
+                            </button>
+                            <button
+                                className={`btn btn-soft ${filter === "Moyenne"? "btn-primary": ""}`}
+                                onClick={() => setFilter("Moyenne")}>
+                            Moyenne ({mediumCount})
+                            </button>
+                            <button
+                                className={`btn btn-soft ${filter === "Basse"? "btn-primary": ""}`}
+                                onClick={() => setFilter("Basse")}>
+                            Basse ({lowCount})
+                            </button>
+                        </div>
                         <button
-                            className={`btn btn-soft ${filter === "Tous"? "btn-primary": ""}`}
-                            onClick={() => setFilter("Tous")}>
-                        Tous ({totalCount})
-                        </button>
-                        <button
-                            className={`btn btn-soft ${filter === "Urgente"? "btn-primary": ""}`}
-                            onClick={() => setFilter("Urgente")}>
-                        Urgente ({urgenteCount})
-                        </button>
-                        <button
-                            className={`btn btn-soft ${filter === "Moyenne"? "btn-primary": ""}`}
-                            onClick={() => setFilter("Moyenne")}>
-                        Moyenne ({mediumCount})
-                        </button>
-                        <button
-                            className={`btn btn-soft ${filter === "Basse"? "btn-primary": ""}`}
-                            onClick={() => setFilter("Basse")}>
-                        Basse ({lowCount})
+                            className={`btn btn-soft ml-auto ${completedCount === 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
+                            onClick={deleteCompleted}
+                            disabled={completedCount === 0}
+                        >
+                            Supprimer cochées ({completedCount})
                         </button>
                     </div>
                     <div>
@@ -112,7 +139,8 @@ function App(){
                                     {filteredTodos.map((todo)=>(
                                         <li key={todo.id}>
                                             <TodoItem todo={todo}
-                                            onDelete={() => deleteTodo(todo.id)} />
+                                            onDelete={() => deleteTodo(todo.id)}
+                                            onToggle={() => toggleCompleted(todo.id)} />
                                         </li>
                                     ))}
                                 </ul>

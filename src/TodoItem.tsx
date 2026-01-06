@@ -4,6 +4,7 @@ type Todo = {
     id: number;
     text: string;
     priority: Priority;
+    completed: boolean;
 }
 
 type Priority = "Urgente" | "Moyenne" | "Basse"
@@ -11,16 +12,20 @@ type Priority = "Urgente" | "Moyenne" | "Basse"
 type Props = {
     todo : Todo;
     onDelete: () => void;
+    onToggle: () => void;
 }
 
-function TodoItem({todo, onDelete}: Props) {
+function TodoItem({todo, onDelete, onToggle}: Props) {
     return (
         <li className="p-3">
             <div className="flex justify-between items-center">
                 <div className="flex items-center gap-2">
                     <input 
                     type="checkbox" 
-                    className="checkbox checkbox-primary checkbox-sm" />
+                    className="checkbox checkbox-primary checkbox-sm"
+                    checked={todo.completed}
+                    onChange={onToggle}
+                    />
                     <span className="text-md font-bold">
                     <span>{todo.text}</span>
                 </span>
@@ -34,7 +39,7 @@ function TodoItem({todo, onDelete}: Props) {
                 </span>
 
                 </div>
-                <button 
+                <button
                 className="btn btn-sm btn-error btn-soft"
                 onClick={onDelete}
                 >
